@@ -39,6 +39,7 @@
   --color-peak-soft: #fdf6e8;
   --color-peak-line: #ecd9a6;
   --color-hero-peak: #c0322a;
+  --color-peak-block: #c0322a;
   --color-hero-peak-soft: #fdf0ef;
   --color-hero-peak-line: #f0c7c3;
   --color-hero-off: #15803d;
@@ -90,6 +91,7 @@
   --color-peak-soft: #3a3223;
   --color-peak-line: #5d4d2c;
   --color-hero-peak: #f2786f;
+  --color-peak-block: #e04a42;
   --color-hero-peak-soft: #382424;
   --color-hero-peak-line: #5c3835;
   --color-hero-off: #4ade80;

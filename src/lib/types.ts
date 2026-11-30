@@ -87,7 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: "verdana",
   fontScale: 1,
   zoom: 1,
-  peakBandStrength: 45,
+  peakBandStrength: 100,
   notifications: true,
   notifyOffpeakBegins: true,
   notifyPeakBegins: true,
@@ -113,7 +113,7 @@ export const FONT_FAMILIES: Array<{ id: FontFamily; name: string; stack: string 
 ];
 
 export const ZOOM_RANGE = { min: 0.75, max: 1.75, step: 0.05 } as const;
-export const PEAK_BAND_RANGE = { min: 10, max: 70, step: 5 } as const;
+export const PEAK_BAND_RANGE = { min: 10, max: 100, step: 5 } as const;
 export const FONT_SCALES = [0.9, 1, 1.1, 1.2, 1.3] as const;
 
 export const ACCENT_PRESETS: Array<{ name: string; value: string }> = [
