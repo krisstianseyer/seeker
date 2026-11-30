@@ -96,7 +96,7 @@ const nowLabel = computed(() => (props.mode === "rolling" ? "now centred" : "Bei
           :d="geometry.line"
           fill="none"
           stroke="var(--color-muted)"
-          stroke-opacity="0.55"
+          stroke-opacity="0.7"
           stroke-width="1.5"
           stroke-linejoin="round"
           stroke-linecap="round"
