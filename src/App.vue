@@ -1,0 +1,493 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import TitleBar from "./components/TitleBar.vue";
+import PeakChart from "./components/PeakChart.vue";
+import SettingsPanel from "./components/SettingsPanel.vue";
+import Icon from "./components/Icon.vue";
+import {
+  checkForUpdate,
+  getSnapshot,
+  installUpdate,
+  isTauri,
+  listenSnapshot,
+  openUrl,
+  refreshPreview,
+  saveSettings,
+  setWindowFocused,
+  shouldStartHidden,
+} from "./lib/api";
+import { DEFAULT_SETTINGS, type Settings, type Snapshot, type UpdateInfo } from "./lib/types";
+
+const snapshot = ref<Snapshot | null>(null);
+const settingsOpen = ref(false);
+const clockNow = ref(Date.now());
+const saving = ref(false);
+const updateInfo = ref<UpdateInfo | null>(null);
+const updateBusy = ref<"idle" | "checking" | "downloading">("idle");
+const updatePercent = ref<number | null>(null);
+const updateError = ref<string | null>(null);
+
+const win = isTauri ? getCurrentWindow() : null;
+let unlistenStatus: (() => void) | null = null;
+let unlistenFocus: (() => void) | null = null;
+let tickTimer: number | undefined;
+let updateTimer: number | undefined;
+
+const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+const systemDark = ref(darkMedia.matches);
+
+const settings = computed(() => snapshot.value?.settings ?? DEFAULT_SETTINGS);
+const app = computed(
+  () =>
+    snapshot.value?.app ?? {
+      version: __APP_VERSION__,
+      os: "web",
+      repoUrl: "https://github.com/krisstianseyer/seeker",
+      giveBackUrl: "https://ko-fi.com/krisstian",
+      releasesUrl: "https://github.com/krisstianseyer/seeker/releases/latest",
+      tauri: false,
+    },
+);
+const isPeak = computed(() => snapshot.value?.isPeak ?? false);
+const resolvedTheme = computed<"light" | "dark">(() => {
+  const mode = settings.value.theme;
+  if (mode === "light" || mode === "dark") return mode;
+  return systemDark.value ? "dark" : "light";
+});
+const chart = computed(() => (settings.value.chartMode === "day" ? snapshot.value?.day : snapshot.value?.rolling));
+
+function onSystemTheme(event: MediaQueryListEvent): void {
+  systemDark.value = event.matches;
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace("#", "");
+  const value = Number.parseInt(clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean, 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+function rgbToHex([r, g, b]: [number, number, number]): string {
+  return `#${[r, g, b].map((channel) => Math.round(Math.min(255, Math.max(0, channel))).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function mix([r, g, b]: [number, number, number], target: number, amount: number): [number, number, number] {
+  return [r + (target - r) * amount, g + (target - g) * amount, b + (target - b) * amount];
+}
+
+function luminance([r, g, b]: [number, number, number]): number {
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+function applyAccent(): void {
+  const hex = settings.value.accent;
+  const base = hexToRgb(hex);
+  const dark = resolvedTheme.value === "dark";
+  const display = dark ? mix(base, 255, 0.34) : base;
+  const strong = dark ? mix(base, 255, 0.55) : mix(base, 0, 0.18);
+  const onAccent = luminance(display) > 0.62 ? "#101614" : "#ffffff";
+  const root = document.documentElement.style;
+  root.setProperty("--accent", rgbToHex(display));
+  root.setProperty("--accent-strong", rgbToHex(strong));
+  root.setProperty("--accent-on", onAccent);
+}
+
+function applyTheme(): void {
+  const theme = resolvedTheme.value;
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  document.documentElement.style.colorScheme = theme;
+  if (win) {
+    const mode = settings.value.theme;
+    void win.setTheme(mode === "light" || mode === "dark" ? mode : null).catch(() => {});
+  }
+}
+
+watch(
+  [resolvedTheme, () => settings.value.accent],
+  () => {
+    applyTheme();
+    applyAccent();
+  },
+  { immediate: true },
+);
+
+const beijingTime = (ms: number): string =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));
+const localTime = (ms: number): string =>
+  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));
+const beijingDay = (ms: number): string =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", weekday: "short" }).format(new Date(ms));
+
+const beijingClock = computed(() => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Shanghai",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  }).formatToParts(new Date(clockNow.value));
+  const pick = (type: string): string => parts.find((part) => part.type === type)?.value ?? "";
+  return {
+    time: `${pick("hour")}:${pick("minute")}:${pick("second")}`,
+    date: `${pick("weekday")} ${pick("day")} ${pick("month")}`,
+  };
+});
+
+const localClock = computed(() => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  }).formatToParts(new Date(clockNow.value));
+  const pick = (type: string): string => parts.find((part) => part.type === type)?.value ?? "";
+  return {
+    time: `${pick("hour")}:${pick("minute")}:${pick("second")}`,
+    date: `${pick("weekday")} ${pick("day")} ${pick("month")}`,
+  };
+});
+
+function formatDuration(ms: number): string {
+  const totalMinutes = Math.round(ms / 60_000);
+  if (totalMinutes <= 0) return "now";
+  const days = Math.floor(totalMinutes / 1440);
+  if (days >= 1) return `${days}d ${Math.floor((totalMinutes % 1440) / 60)}h`;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours ? `${hours}h ${String(minutes).padStart(2, "0")}m` : `${minutes}m`;
+}
+
+const hero = computed(() => {
+  const data = snapshot.value;
+  if (!data) {
+    return {
+      title: "Starting…",
+      detail: "Reading the DeepSeek billing window.",
+      caption: "loading",
+      rate: "",
+      reason: "",
+      peak: false,
+      countdown: "—",
+    };
+  }
+  const until = data.untilMs;
+  return {
+    title: data.isPeak ? "Peak" : "Off-peak",
+    detail: until
+      ? data.isPeak
+        ? `Double rates until ${beijingTime(until)} Beijing · ${localTime(until)} local`
+        : `Half price until ${beijingTime(until)} Beijing · ${localTime(until)} local`
+      : data.isPeak
+        ? "Double rates are in effect."
+        : "Half-price rates are in effect.",
+    caption: data.isPeak ? "until off-peak" : "until peak",
+    rate: data.isPeak ? "2× rate" : "−50%",
+    reason: data.reason,
+    peak: data.isPeak,
+    countdown: until ? formatDuration(until - clockNow.value) : "—",
+  };
+});
+
+const heroTone = computed(() =>
+  hero.value.peak ? "border-peak-line bg-peak-soft" : "border-brand-line bg-brand-soft",
+);
+const heroAccent = computed(() => (hero.value.peak ? "text-peak" : "text-brand"));
+
+const chartCaption = computed(() =>
+  settings.value.chartMode === "day"
+    ? "Beijing calendar day with both peak windows"
+    : "Twelve hours either side of now",
+);
+
+function stamp(ms: number): string {
+  return `${beijingDay(ms)} ${beijingTime(ms)} Beijing · ${localTime(ms)} local`;
+}
+
+async function applySnapshot(next: Snapshot): Promise<void> {
+  snapshot.value = next;
+}
+
+async function load(): Promise<void> {
+  try {
+    snapshot.value = await getSnapshot();
+  } catch {
+    /* keep the last snapshot */
+  }
+}
+
+async function updateSettings(patch: Partial<Settings>): Promise<void> {
+  const next = { ...settings.value, ...patch };
+  if (snapshot.value) snapshot.value.settings = next;
+  saving.value = true;
+  try {
+    const saved = await saveSettings(next);
+    if (snapshot.value) snapshot.value.settings = saved;
+  } catch {
+    await load();
+  } finally {
+    saving.value = false;
+  }
+  const fresh = refreshPreview();
+  if (fresh) snapshot.value = fresh;
+}
+
+async function runUpdateCheck(manual = false): Promise<void> {
+  if (!isTauri) {
+    if (manual) updateError.value = "Updates are checked in the desktop app only.";
+    return;
+  }
+  if (updateBusy.value !== "idle") return;
+  updateBusy.value = "checking";
+  updateError.value = null;
+  try {
+    updateInfo.value = await checkForUpdate();
+    localStorage.setItem("seeker:last-update-check", String(Date.now()));
+    if (manual && !updateInfo.value) updateError.value = "Seeker is up to date.";
+  } catch (error) {
+    if (manual) updateError.value = String(error).replace(/^Error:\s*/, "");
+  } finally {
+    updateBusy.value = "idle";
+  }
+}
+
+async function installFoundUpdate(): Promise<void> {
+  if (!updateInfo.value) return;
+  updateBusy.value = "downloading";
+  updateError.value = null;
+  updatePercent.value = 0;
+  try {
+    await installUpdate((percent) => {
+      updatePercent.value = percent;
+    });
+  } catch (error) {
+    updateError.value = String(error).replace(/^Error:\s*/, "");
+    updateBusy.value = "idle";
+  }
+}
+
+function runUpdateSchedule(): void {
+  if (!isTauri || !settings.value.autoUpdate) return;
+  const last = Number(localStorage.getItem("seeker:last-update-check") ?? 0);
+  if (Date.now() - last >= settings.value.updateIntervalHours * 3_600_000) void runUpdateCheck(false);
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape" && settingsOpen.value) {
+    settingsOpen.value = false;
+    return;
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key === ",") {
+    event.preventDefault();
+    settingsOpen.value = !settingsOpen.value;
+  }
+}
+
+onMounted(async () => {
+  window.addEventListener("keydown", onKeydown);
+  darkMedia.addEventListener("change", onSystemTheme);
+  tickTimer = window.setInterval(() => (clockNow.value = Date.now()), 1_000);
+
+  unlistenStatus = await listenSnapshot((next) => void applySnapshot(next));
+  await load();
+
+  if (win) {
+    try {
+      if (!(await shouldStartHidden())) {
+        await win.show();
+        await win.setFocus();
+      }
+    } catch {
+      /* leave the window hidden if the startup flag cannot be read */
+    }
+    try {
+      unlistenFocus = await win.onFocusChanged(({ payload }) => {
+        void setWindowFocused(payload);
+      });
+      void setWindowFocused(await win.isFocused());
+    } catch {
+      /* notifications fall back to always-on */
+    }
+  }
+
+  if (settings.value.autoUpdate && settings.value.checkUpdatesOnLaunch) {
+    window.setTimeout(() => void runUpdateCheck(false), 2_500);
+  }
+  updateTimer = window.setInterval(runUpdateSchedule, 10 * 60_000);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("keydown", onKeydown);
+  darkMedia.removeEventListener("change", onSystemTheme);
+  window.clearInterval(tickTimer);
+  window.clearInterval(updateTimer);
+  unlistenStatus?.();
+  unlistenFocus?.();
+});
+</script>
+
+<template>
+  <div class="flex h-full flex-col overflow-hidden rounded-[12px] border border-line bg-shell">
+    <TitleBar :minimize-to-tray="settings.minimizeToTray" :peak="isPeak" />
+
+    <main
+      class="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 flex-col rounded-[20px] border border-line bg-panel px-4 pb-2 pt-3"
+    >
+      <SettingsPanel
+        v-if="snapshot && settingsOpen"
+        :settings="settings"
+        :app="app"
+        :saving="saving"
+        :update-info="updateInfo"
+        :update-busy="updateBusy"
+        :update-percent="updatePercent"
+        :update-error="updateError"
+        @close="settingsOpen = false"
+        @update="updateSettings"
+        @check-update="runUpdateCheck(true)"
+        @install-update="installFoundUpdate"
+        @open-url="openUrl"
+      />
+
+      <template v-else-if="snapshot">
+        <div class="flex shrink-0 items-center justify-between gap-2">
+          <div class="flex min-w-0 items-center gap-1.5 text-[10px]">
+            <span class="relative grid h-[7px] w-[7px] shrink-0 place-items-center">
+              <span
+                v-if="!hero.peak"
+                class="pulse-ring absolute inset-0 rounded-full text-brand/40"
+              />
+              <span class="relative h-[7px] w-[7px] rounded-full" :class="hero.peak ? 'bg-peak' : 'bg-brand'" />
+            </span>
+            <span class="truncate text-muted">{{ hero.reason }}</span>
+            <span class="text-faint-line">·</span>
+            <span class="truncate text-faint">live</span>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              aria-label="Settings"
+              title="Settings (Ctrl+,)"
+              class="grid h-7 w-7 place-items-center rounded-lg border border-line bg-panel text-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand"
+              @click="settingsOpen = true"
+            >
+              <Icon name="settings" :size="12" />
+            </button>
+          </div>
+        </div>
+
+        <section class="mt-2.5 shrink-0 rounded-2xl border px-3.5 pb-2.5 pt-3" :class="heroTone">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex min-w-0 items-center gap-1.5">
+                <span class="text-[8.5px] font-medium uppercase tracking-[0.13em]" :class="heroAccent">
+                  DeepSeek API hours
+                </span>
+              </div>
+              <h1 class="mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.03em]" :class="heroAccent">
+                {{ hero.title }}
+              </h1>
+              <p class="mt-1.5 max-w-[300px] text-[10px] leading-4 text-muted">{{ hero.detail }}</p>
+            </div>
+            <div class="shrink-0 text-right">
+              <p class="text-[16px] font-semibold tabular-nums leading-none tracking-[-0.02em]" :class="heroAccent">
+                {{ hero.countdown }}
+              </p>
+              <p class="mt-1 text-[8px] uppercase tracking-[0.06em] text-faint">{{ hero.caption }}</p>
+              <p class="mt-1.5 rounded-[4px] border border-panel/70 bg-panel/60 px-1 py-px text-[8px] tabular-nums text-muted">
+                {{ hero.rate }}
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-2.5 grid grid-cols-2 divide-x divide-split border-t border-split pt-2">
+            <div class="pr-2">
+              <p class="text-[8px] uppercase tracking-[0.08em] text-faint">Beijing · {{ snapshot.beijing.offset }}</p>
+              <p class="mt-0.5 text-[15px] font-medium tabular-nums leading-none text-ink">{{ beijingClock.time }}</p>
+              <p class="mt-0.5 text-[8.5px] text-faint">{{ beijingClock.date }}</p>
+            </div>
+            <div class="pl-3">
+              <p class="text-[8px] uppercase tracking-[0.08em] text-faint">Local · {{ snapshot.local.offset }}</p>
+              <p class="mt-0.5 text-[15px] font-medium tabular-nums leading-none text-ink">{{ localClock.time }}</p>
+              <p class="mt-0.5 text-[8.5px] text-faint">{{ localClock.date }}</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="mt-2.5 shrink-0 rounded-2xl border border-line bg-panel-soft px-3 pb-2 pt-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[8.5px] font-medium uppercase tracking-[0.12em] text-faint">Rate timeline</p>
+              <p class="mt-0.5 truncate text-[9px] text-muted">{{ chartCaption }}</p>
+            </div>
+            <span
+              class="shrink-0 rounded-[4px] border border-line bg-panel px-1.5 py-0.5 text-[8px] uppercase tracking-[0.05em] text-faint"
+            >
+              {{ settings.chartMode === "day" ? "00–24 Beijing" : "now ±12h" }}
+            </span>
+          </div>
+          <PeakChart
+            v-if="chart"
+            class="mt-1.5"
+            :chart="chart"
+            :now-ms="clockNow"
+            :mode="settings.chartMode"
+          />
+        </section>
+
+        <section class="mt-2.5 shrink-0 rounded-2xl border border-line bg-panel px-3 py-2">
+          <p class="shrink-0 text-[8.5px] font-medium uppercase tracking-[0.12em] text-faint">Next changes</p>
+          <ul class="mt-1 divide-y divide-line-soft">
+            <li v-for="change in snapshot.upcoming" :key="change.atMs" class="flex items-center gap-2 py-[7px]">
+              <span class="h-[6px] w-[6px] shrink-0 rounded-full" :class="change.peak ? 'bg-peak' : 'bg-brand'" />
+              <div class="min-w-0 flex-1">
+                <p class="text-[10px] font-medium leading-tight text-ink">
+                  {{ change.peak ? "Peak begins" : "Off-peak begins" }}
+                </p>
+                <p class="mt-0.5 truncate text-[8.5px] leading-tight text-faint">{{ stamp(change.atMs) }}</p>
+              </div>
+              <span class="shrink-0 text-[9px] tabular-nums text-muted">
+                {{ change.atMs <= clockNow ? "now" : `in ${formatDuration(change.atMs - clockNow)}` }}
+              </span>
+            </li>
+          </ul>
+        </section>
+
+        <div class="min-h-2 flex-1" />
+
+        <footer class="flex shrink-0 items-center justify-between gap-2 border-t border-line pt-1.5 text-[8.5px] text-faint">
+          <button
+            type="button"
+            class="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-brand"
+            title="Support Seeker on Ko-fi"
+            @click="openUrl(app.giveBackUrl)"
+          >
+            <span class="truncate">❤️ Give Back</span>
+          </button>
+          <button
+            type="button"
+            class="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-brand"
+            title="Open the repository on GitHub"
+            @click="openUrl(app.repoUrl)"
+          >
+            <span class="truncate">github.com/krisstianseyer/seeker</span>
+            <Icon name="external" :size="9" class="shrink-0" />
+          </button>
+        </footer>
+      </template>
+
+      <div v-else class="flex h-full flex-col items-center justify-center gap-2">
+        <span class="relative grid h-10 w-10 place-items-center rounded-2xl border border-brand-line bg-brand-soft text-brand">
+          <Icon name="radar" :size="18" />
+        </span>
+        <p class="text-[11px] text-faint">Reading the DeepSeek billing clock…</p>
+      </div>
+    </main>
+  </div>
+</template>

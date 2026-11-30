@@ -1,0 +1,62 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Seeker",
+  "version": "1.0.0",
+  "identifier": "com.krisstian.seeker",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:20000",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Seeker",
+        "width": 560,
+        "height": 720,
+        "minWidth": 500,
+        "minHeight": 620,
+        "center": true,
+        "resizable": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "visible": false,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "category": "Utility",
+    "shortDescription": "DeepSeek API peak and off-peak hours in your tray.",
+    "longDescription": "Seeker tracks DeepSeek's API pricing windows live: peak rates run 01:00-04:00 and 06:00-10:00 UTC on weekdays, excluding Chinese public holidays, and every other hour is off-peak at half price. Seeker shows a 24-hour step chart with peak bands, the current Beijing and local clocks, a countdown to the next rate change, and optional desktop notifications. It lives in the system tray, can start with Windows, and supports light and dark themes with a custom accent colour.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVEODg3NzhFOERCMDMyNDUKUldST05MQ05qbmVJN1hXZlBJekgyVkcwMWtPVzNscXJWQjFvMENCMTFwTUxXbjZrcWZyWWpZZVkK",
+      "endpoints": [
+        "https://github.com/krisstianseyer/seeker/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

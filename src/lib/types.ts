@@ -1,0 +1,106 @@
+export type ThemeMode = "system" | "light" | "dark";
+export type ChartMode = "rolling" | "day";
+
+export interface Settings {
+  theme: ThemeMode;
+  accent: string;
+  chartMode: ChartMode;
+  notifications: boolean;
+  notifyOffpeakBegins: boolean;
+  notifyPeakBegins: boolean;
+  peakLeadMinutes: number;
+  suppressWhenFocused: boolean;
+  minimizeToTray: boolean;
+  startOnLogin: boolean;
+  startHiddenAtLogin: boolean;
+  autoUpdate: boolean;
+  checkUpdatesOnLaunch: boolean;
+  updateIntervalHours: number;
+  useHolidayCalendar: boolean;
+  extraHolidays: string[];
+}
+
+export interface Clock {
+  time: string;
+  date: string;
+  offset: string;
+}
+
+export interface Segment {
+  startMs: number;
+  endMs: number;
+  peak: boolean;
+}
+
+export interface ChartWindow {
+  startMs: number;
+  endMs: number;
+  segments: Segment[];
+}
+
+export interface Change {
+  atMs: number;
+  peak: boolean;
+}
+
+export interface AppInfo {
+  version: string;
+  os: string;
+  repoUrl: string;
+  giveBackUrl: string;
+  releasesUrl: string;
+  tauri: boolean;
+}
+
+export interface Snapshot {
+  nowMs: number;
+  isPeak: boolean;
+  reason: string;
+  holiday: string | null;
+  untilMs: number | null;
+  beijing: Clock;
+  local: Clock;
+  rolling: ChartWindow;
+  day: ChartWindow;
+  upcoming: Change[];
+  settings: Settings;
+  app: AppInfo;
+}
+
+export interface UpdateInfo {
+  version: string;
+  notes: string | null;
+  date: string | null;
+}
+
+export const SETTINGS_STORAGE_KEY = "seeker:settings";
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: "system",
+  accent: "#0f766e",
+  chartMode: "rolling",
+  notifications: true,
+  notifyOffpeakBegins: true,
+  notifyPeakBegins: true,
+  peakLeadMinutes: 15,
+  suppressWhenFocused: true,
+  minimizeToTray: false,
+  startOnLogin: true,
+  startHiddenAtLogin: true,
+  autoUpdate: true,
+  checkUpdatesOnLaunch: true,
+  updateIntervalHours: 24,
+  useHolidayCalendar: true,
+  extraHolidays: [],
+};
+
+export const ACCENT_PRESETS: Array<{ name: string; value: string }> = [
+  { name: "Deep teal", value: "#0f766e" },
+  { name: "Pine", value: "#166534" },
+  { name: "Graphite", value: "#475569" },
+  { name: "Cyan", value: "#0e7490" },
+  { name: "Bronze", value: "#9a3412" },
+  { name: "Amber", value: "#b45309" },
+  { name: "Wine", value: "#9f1239" },
+  { name: "Plum", value: "#86198f" },
+];
