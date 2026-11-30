@@ -89,9 +89,6 @@ fn beijing_time(app: &AppHandle, at_ms: i64) -> String {
 
 fn check_notifications(app: &AppHandle, snapshot: &Snapshot) {
     let settings = snapshot.settings.clone();
-    if !settings.notifications {
-        return;
-    }
     let state = app.state::<AppState>();
     let suppressed = settings.suppress_when_focused && state.focused.load(Ordering::SeqCst);
 
@@ -104,20 +101,30 @@ fn check_notifications(app: &AppHandle, snapshot: &Snapshot) {
         previous
     };
 
+    if !settings.notifications {
+        return;
+    }
+
     if let Some(previous) = previous {
         if previous != snapshot.is_peak && !suppressed {
             if snapshot.is_peak && settings.notify_peak_begins {
-                send(
-                    app,
-                    "Peak hours began",
-                    "DeepSeek now bills peak rates. Off-peak returns at the next window.",
-                );
+                let body = match snapshot.upcoming.first() {
+                    Some(next) => format!(
+                        "DeepSeek bills peak rates now. Off-peak returns at {} Beijing.",
+                        beijing_time(app, next.at_ms)
+                    ),
+                    None => "DeepSeek bills peak rates now.".to_string(),
+                };
+                send(app, "Peak hours began", &body);
             } else if !snapshot.is_peak && settings.notify_offpeak_begins {
-                send(
-                    app,
-                    "Off-peak began",
-                    "Half-price DeepSeek rates are live now.",
-                );
+                let body = match snapshot.upcoming.first() {
+                    Some(next) => format!(
+                        "Half-price rates are live until peak returns at {} Beijing.",
+                        beijing_time(app, next.at_ms)
+                    ),
+                    None => "Half-price off-peak rates are live now.".to_string(),
+                };
+                send(app, "Off-peak began", &body);
             }
         }
     }
