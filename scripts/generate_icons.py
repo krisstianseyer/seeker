@@ -1,4 +1,8 @@
-"""Renders the Seeker app icon: a radar sweep on a deep-teal tile."""
+"""Renders the Seeker app icon: a bold radar sweep on a deep-teal tile.
+
+The mark is kept deliberately chunky so it stays readable at 16 px in the
+Windows notification area and at 24 px on the taskbar.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,6 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 TEAL = (15, 118, 110)
-TEAL_DARK = (11, 88, 82)
 WHITE = (255, 255, 255)
 SUPERSAMPLE = 4
 
@@ -19,60 +22,57 @@ def draw_icon(size: int) -> Image.Image:
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
 
-    radius = s * 0.22
+    radius = s * 0.235
     draw.rounded_rectangle((0, 0, s - 1, s - 1), radius=radius, fill=TEAL + (255,))
-    # Soft top-left highlight for a subtle tile depth.
-    draw.rounded_rectangle(
-        (s * 0.04, s * 0.04, s - s * 0.04, s - s * 0.04),
-        radius=radius * 0.9,
-        outline=TEAL_DARK + (255,),
-        width=max(1, int(s * 0.008)),
-    )
 
-    cx, cy = s / 2, s / 2
-    outer = s * 0.335
-    rings = (0.42, 0.72, 1.0)
-    for factor in rings:
-        r = outer * factor
-        draw.ellipse(
-            (cx - r, cy - r, cx + r, cy + r),
-            outline=WHITE + (70,),
-            width=max(1, int(s * 0.011)),
-        )
+    cx = cy = s / 2
+    outer = s * 0.345
+    center_dot = s * 0.05
 
-    # Sweep wedge with a fading tail built from narrow pie slices.
-    start = -62.0
-    end = 0.0
-    steps = 46
-    for index in range(steps):
-        a0 = start + (end - start) * index / steps
-        a1 = start + (end - start) * (index + 1) / steps + 0.4
-        alpha = int(8 + 78 * (index / steps) ** 2)
-        draw.pieslice(
+    # Sweep: a translucent wedge blended on its own layer, then the needle line.
+    sweep = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    sweep_draw = ImageDraw.Draw(sweep)
+    for index in range(28):
+        a0 = -96 + 51 * index / 28
+        a1 = -96 + 51 * (index + 1) / 28 + 0.7
+        alpha = int(12 + 92 * (index / 28) ** 2)
+        sweep_draw.pieslice(
             (cx - outer, cy - outer, cx + outer, cy + outer),
             start=a0,
             end=a1,
             fill=WHITE + (alpha,),
         )
+    img = Image.alpha_composite(img, sweep)
+    draw = ImageDraw.Draw(img)
 
-    # Bright sweep edge.
-    edge = math.radians(end)
+    # Rings, drawn over the sweep so they stay visible.
+    for factor, alpha, width in ((1.0, 220, 0.030), (0.70, 150, 0.024), (0.40, 110, 0.022)):
+        r = outer * factor
+        draw.ellipse(
+            (cx - r, cy - r, cx + r, cy + r),
+            outline=WHITE + (alpha,),
+            width=max(2, int(s * width)),
+        )
+    # Leading edge of the sweep.
     draw.line(
-        (cx, cy, cx + outer * math.cos(edge), cy + outer * math.sin(edge)),
-        fill=WHITE + (240,),
-        width=max(2, int(s * 0.024)),
+        (cx, cy, cx + outer * math.cos(math.radians(-45)), cy + outer * math.sin(math.radians(-45))),
+        fill=WHITE + (255,),
+        width=max(3, int(s * 0.034)),
     )
 
     # Blips.
-    for angle_deg, dist, dot in ((-38, 0.58, 0.055), (12, 0.8, 0.042), (-14, 0.93, 0.03)):
+    for angle_deg, dist, dot in ((26, 0.54, 0.046), (148, 0.80, 0.032)):
         ang = math.radians(angle_deg)
         px = cx + outer * dist * math.cos(ang)
         py = cy + outer * dist * math.sin(ang)
         r = s * dot
-        draw.ellipse((px - r, py - r, px + r, py + r), fill=WHITE + (235,))
+        draw.ellipse((px - r, py - r, px + r, py + r), fill=WHITE + (245,))
 
-    r = s * 0.036
-    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=WHITE + (255,))
+    # Center marker.
+    draw.ellipse(
+        (cx - center_dot, cy - center_dot, cx + center_dot, cy + center_dot),
+        fill=WHITE + (255,),
+    )
 
     return img.resize((size, size), Image.LANCZOS)
 

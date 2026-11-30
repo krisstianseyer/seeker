@@ -122,7 +122,7 @@ const nowLabel = computed(() => (props.mode === "rolling" ? "now centred" : "Bei
       />
     </div>
 
-    <div class="mt-1.5 flex justify-between text-[8.5px] tabular-nums">
+    <div class="mt-1.5 flex justify-between [font-size:calc(8.5px*var(--fs))] tabular-nums">
       <span
         v-for="(tick, index) in ticks"
         :key="`tick-${index}`"
@@ -132,12 +132,12 @@ const nowLabel = computed(() => (props.mode === "rolling" ? "now centred" : "Bei
           'w-10',
         ]"
       >
-        <span class="h-[9px] text-[7.5px] uppercase tracking-[0.04em] text-faint">{{ tick.day }}</span>
+        <span class="h-[9px] [font-size:calc(7.5px*var(--fs))] uppercase tracking-[0.04em] text-faint">{{ tick.day }}</span>
         <span class="text-muted">{{ tick.time }}</span>
       </span>
     </div>
 
-    <div class="mt-2 flex items-center justify-between border-t border-line-soft pt-1.5 text-[8.5px]">
+    <div class="mt-2 flex items-center justify-between border-t border-line-soft pt-1.5 [font-size:calc(8.5px*var(--fs))]">
       <div class="flex items-center gap-3">
         <span class="inline-flex items-center gap-1 text-muted">
           <span class="h-[6px] w-[6px] rounded-[1px] bg-peak/30 ring-1 ring-peak/60" />

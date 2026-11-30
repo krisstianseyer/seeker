@@ -22,89 +22,106 @@ fn parse_hex(value: &str) -> (u8, u8, u8) {
     (15, 118, 110)
 }
 
-/// Draws the radar tile at runtime so the tray colour can follow both the peak
-/// state and the user's accent colour.
-fn tray_image(accent: (u8, u8, u8), peak: bool, idle: bool) -> Image<'static> {
-    const SIZE: u32 = 32;
-    let (r, g, b) = if idle {
-        (120, 126, 136)
-    } else if peak {
-        (201, 138, 18)
-    } else {
-        accent
+/// Draws the radar mark at runtime so the tray colour can follow both the peak
+/// state and the user's accent colour. Rendered at 4x and box-filtered down so
+/// the rings stay legible at 16 px.
+fn tray_image(accent: (u8, u8, u8), peak: bool) -> Image<'static> {
+    const OUT: u32 = 32;
+    const SS: u32 = 4;
+    const N: u32 = OUT * SS;
+
+    let base = if peak { (201.0, 138.0, 18.0) } else { (accent.0 as f32, accent.1 as f32, accent.2 as f32) };
+    let white = (255.0, 255.0, 255.0);
+    let mix = |colour: (f32, f32, f32), amount: f32| -> (f32, f32, f32) {
+        (
+            colour.0 + (white.0 - colour.0) * amount,
+            colour.1 + (white.1 - colour.1) * amount,
+            colour.2 + (white.2 - colour.2) * amount,
+        )
     };
-    let center = SIZE as f32 / 2.0;
-    let radius = center - 0.6;
-    let mut rgba = vec![0u8; (SIZE * SIZE * 4) as usize];
 
-    let rings = [0.42f32, 0.72, 1.0];
-    let sweep_angle = -0.7f32;
+    let mut rgba = vec![0u8; (OUT * OUT * 4) as usize];
+    let mut acc = vec![[0f32; 4]; (OUT * OUT) as usize];
 
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let px = x as f32 + 0.5 - center;
-            let py = y as f32 + 0.5 - center;
-            let distance = (px * px + py * py).sqrt();
-            let coverage = (radius - distance + 0.5).clamp(0.0, 1.0);
-            if coverage <= 0.0 {
+    for y in 0..N {
+        for x in 0..N {
+            let u = (x as f32 + 0.5) / N as f32;
+            let v = (y as f32 + 0.5) / N as f32;
+            let (dx, dy) = (u - 0.5, v - 0.5);
+            let dist = (dx * dx + dy * dy).sqrt();
+
+            // Rounded tile.
+            let radius = 0.235f32;
+            let qx = (dx.abs() - (0.5 - radius)).max(0.0);
+            let qy = (dy.abs() - (0.5 - radius)).max(0.0);
+            if radius - (qx * qx + qy * qy).sqrt() < 0.0 {
                 continue;
             }
 
-            let mut colour = (r, g, b);
-            let mut alpha = coverage;
+            let mut colour = base;
+            let outer = 0.345f32;
+            let angle = dy.atan2(dx);
 
-            // Radar rings.
-            for factor in rings {
-                let ring = radius * factor;
-                if (distance - ring).abs() < 0.85 {
-                    colour = (255, 255, 255);
-                    alpha = coverage * 0.72;
+            // Fading sweep tail.
+            let start = -96f32.to_radians();
+            let end = -45f32.to_radians();
+            if dist <= outer && angle >= start && angle <= end {
+                let t = (angle - start) / (end - start);
+                colour = mix(colour, 0.06 + 0.24 * t * t);
+            }
+
+            // Rings.
+            for (factor, width, alpha) in [(1.0f32, 0.030f32, 0.90f32), (0.70, 0.024, 0.60), (0.40, 0.022, 0.45)] {
+                if (dist - outer * factor).abs() <= width * 0.5 {
+                    colour = mix(colour, alpha);
                 }
             }
 
-            // Sweep wedge from -60 degrees up to the leading edge.
-            let angle = py.atan2(px);
-            let mut delta = angle - sweep_angle;
-            while delta > std::f32::consts::PI {
-                delta -= std::f32::consts::TAU;
-            }
-            while delta < -std::f32::consts::PI {
-                delta += std::f32::consts::TAU;
-            }
-            let sweep = std::f32::consts::FRAC_PI_3;
-            if delta < 0.0 && delta > -sweep {
-                let strength = (1.0 - (-delta / sweep)).powi(2);
-                colour = (
-                    (colour.0 as f32 + (255.0 - colour.0 as f32) * strength) as u8,
-                    (colour.1 as f32 + (255.0 - colour.1 as f32) * strength) as u8,
-                    (colour.2 as f32 + (255.0 - colour.2 as f32) * strength) as u8,
-                );
-                alpha = coverage * (0.55 + 0.45 * strength);
+            // Needle.
+            let (nx, ny) = (end.cos(), end.sin());
+            let along = (dx * nx + dy * ny).clamp(0.0, outer);
+            let (px, py) = (dx - nx * along, dy - ny * along);
+            if (px * px + py * py).sqrt() <= 0.017 {
+                colour = white;
             }
 
-            // Leading edge of the sweep.
-            if (angle - sweep_angle).abs() < 0.06 {
-                colour = (255, 255, 255);
-                alpha = coverage;
+            // Blips and centre marker.
+            for (angle_deg, spread, radius) in [(26f32, 0.54f32, 0.046f32), (148.0, 0.80, 0.032)] {
+                let ang = angle_deg.to_radians();
+                let bx = (ang.cos() * outer * spread) - dx;
+                let by = (ang.sin() * outer * spread) - dy;
+                if (bx * bx + by * by).sqrt() <= radius {
+                    colour = white;
+                }
+            }
+            if dist <= 0.05 {
+                colour = white;
             }
 
-            // Center dot.
-            if distance < 1.9 {
-                colour = (255, 255, 255);
-                alpha = coverage;
-            }
-
-            let index = ((y * SIZE + x) * 4) as usize;
-            rgba[index] = colour.0;
-            rgba[index + 1] = colour.1;
-            rgba[index + 2] = colour.2;
-            rgba[index + 3] = (alpha * 255.0).round() as u8;
+            let cell = (y / SS * OUT + x / SS) as usize;
+            acc[cell][0] += colour.0;
+            acc[cell][1] += colour.1;
+            acc[cell][2] += colour.2;
+            acc[cell][3] += 255.0;
         }
     }
 
-    Image::new_owned(rgba, SIZE, SIZE)
-}
+    let samples = (SS * SS) as f32;
+    for (index, pixel) in acc.iter().enumerate() {
+        let alpha = (pixel[3] / samples).round().clamp(0.0, 255.0) as u8;
+        if alpha == 0 {
+            continue;
+        }
+        let weight = (pixel[3] / 255.0).max(1.0);
+        let offset = index * 4;
+        rgba[offset] = (pixel[0] / weight).round().clamp(0.0, 255.0) as u8;
+        rgba[offset + 1] = (pixel[1] / weight).round().clamp(0.0, 255.0) as u8;
+        rgba[offset + 2] = (pixel[2] / weight).round().clamp(0.0, 255.0) as u8;
+        rgba[offset + 3] = alpha;
+    }
 
+    Image::new_owned(rgba, OUT, OUT)
+}
 fn remaining_label(snapshot: &Snapshot) -> String {
     let Some(until) = snapshot.until_ms else {
         return String::new();
@@ -129,7 +146,7 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
 
     TrayIconBuilder::with_id("main-tray")
         .tooltip("Seeker — starting")
-        .icon(tray_image((15, 118, 110), false, false))
+        .icon(tray_image((15, 118, 110), false))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -164,10 +181,10 @@ pub fn update(app: &AppHandle, snapshot: &Snapshot) {
         return;
     };
     let accent = parse_hex(&snapshot.settings.accent);
-    let icon = tray_image(accent, snapshot.is_peak, false);
+    let icon = tray_image(accent, snapshot.is_peak);
     if tray.set_icon(Some(icon)).is_err() {
         let _ = tray.set_visible(false);
-        let _ = tray.set_icon(Some(tray_image(accent, snapshot.is_peak, false)));
+        let _ = tray.set_icon(Some(tray_image(accent, snapshot.is_peak)));
         let _ = tray.set_visible(true);
     }
 

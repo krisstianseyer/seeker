@@ -129,9 +129,7 @@ jobs:
 
           cp "$SETUP" out/
           cp "$SIG" out/
-          cp "$PORTABLE" out/Seeker.exe
-          (cd out && 7z a -t7z "Seeker_${VERSION}_windows_x64_portable.7z" Seeker.exe >/dev/null)
-          rm out/Seeker.exe
+          cp "$PORTABLE" out/Seeker_${VERSION}_windows_x64_portable.exe
 
           find artifacts/linux -type f -name '*.deb' -exec cp {} out/ \;
           find artifacts/linux -type f -name '*.rpm' -exec cp {} out/ \;

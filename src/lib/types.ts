@@ -1,10 +1,14 @@
 export type ThemeMode = "system" | "light" | "dark";
 export type ChartMode = "rolling" | "day";
+export type FontFamily = "verdana" | "segoe" | "tahoma" | "trebuchet" | "georgia" | "consolas";
 
 export interface Settings {
   theme: ThemeMode;
   accent: string;
   chartMode: ChartMode;
+  fontFamily: FontFamily;
+  fontScale: number;
+  zoom: number;
   notifications: boolean;
   notifyOffpeakBegins: boolean;
   notifyPeakBegins: boolean;
@@ -79,6 +83,9 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "#0f766e",
   chartMode: "rolling",
+  fontFamily: "verdana",
+  fontScale: 1,
+  zoom: 1,
   notifications: true,
   notifyOffpeakBegins: true,
   notifyPeakBegins: true,
@@ -93,6 +100,18 @@ export const DEFAULT_SETTINGS: Settings = {
   useHolidayCalendar: true,
   extraHolidays: [],
 };
+
+export const FONT_FAMILIES: Array<{ id: FontFamily; name: string; stack: string }> = [
+  { id: "verdana", name: "Verdana", stack: 'Verdana, Geneva, "Segoe UI", Tahoma, sans-serif' },
+  { id: "segoe", name: "Segoe UI", stack: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif' },
+  { id: "tahoma", name: "Tahoma", stack: 'Tahoma, Verdana, "Segoe UI", sans-serif' },
+  { id: "trebuchet", name: "Trebuchet MS", stack: '"Trebuchet MS", "Segoe UI", Tahoma, sans-serif' },
+  { id: "georgia", name: "Georgia", stack: 'Georgia, "Times New Roman", serif' },
+  { id: "consolas", name: "Consolas", stack: 'Consolas, "Cascadia Mono", monospace' },
+];
+
+export const ZOOM_RANGE = { min: 0.75, max: 1.75, step: 0.05 } as const;
+export const FONT_SCALES = [0.9, 1, 1.1, 1.2, 1.3] as const;
 
 export const ACCENT_PRESETS: Array<{ name: string; value: string }> = [
   { name: "Deep teal", value: "#0f766e" },

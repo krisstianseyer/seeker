@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { openUrl as openExternal } from "@tauri-apps/plugin-opener";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
@@ -28,6 +29,18 @@ export async function listenSnapshot(handler: (snapshot: Snapshot) => void): Pro
 
 export function refreshPreview(): Snapshot | null {
   return isTauri ? null : previewSnapshot();
+}
+
+export async function applyZoom(zoom: number): Promise<void> {
+  if (isTauri) {
+    try {
+      await getCurrentWebview().setZoom(zoom);
+    } catch {
+      /* keep the previous zoom */
+    }
+    return;
+  }
+  document.documentElement.style.zoom = String(zoom);
 }
 
 export async function setWindowFocused(focused: boolean): Promise<void> {

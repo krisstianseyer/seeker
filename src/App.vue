@@ -6,6 +6,7 @@ import PeakChart from "./components/PeakChart.vue";
 import SettingsPanel from "./components/SettingsPanel.vue";
 import Icon from "./components/Icon.vue";
 import {
+  applyZoom,
   checkForUpdate,
   getSnapshot,
   installUpdate,
@@ -17,7 +18,14 @@ import {
   setWindowFocused,
   shouldStartHidden,
 } from "./lib/api";
-import { DEFAULT_SETTINGS, type Settings, type Snapshot, type UpdateInfo } from "./lib/types";
+import {
+  DEFAULT_SETTINGS,
+  FONT_FAMILIES,
+  ZOOM_RANGE,
+  type Settings,
+  type Snapshot,
+  type UpdateInfo,
+} from "./lib/types";
 
 const snapshot = ref<Snapshot | null>(null);
 const settingsOpen = ref(false);
@@ -27,12 +35,15 @@ const updateInfo = ref<UpdateInfo | null>(null);
 const updateBusy = ref<"idle" | "checking" | "downloading">("idle");
 const updatePercent = ref<number | null>(null);
 const updateError = ref<string | null>(null);
+const zoomHud = ref<string | null>(null);
 
 const win = isTauri ? getCurrentWindow() : null;
 let unlistenStatus: (() => void) | null = null;
 let unlistenFocus: (() => void) | null = null;
 let tickTimer: number | undefined;
 let updateTimer: number | undefined;
+let zoomSaveTimer: number | undefined;
+let zoomHudTimer: number | undefined;
 
 const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
 const systemDark = ref(darkMedia.matches);
@@ -110,6 +121,40 @@ watch(
   },
   { immediate: true },
 );
+
+function applyTypography(): void {
+  const family = FONT_FAMILIES.find((entry) => entry.id === settings.value.fontFamily) ?? FONT_FAMILIES[0];
+  const root = document.documentElement;
+  root.style.setProperty("--font-app", family.stack);
+  root.style.setProperty("--fs", String(settings.value.fontScale));
+}
+
+function clampZoom(value: number): number {
+  const rounded = Math.round(value * 100) / 100;
+  return Math.min(ZOOM_RANGE.max, Math.max(ZOOM_RANGE.min, rounded));
+}
+
+function setZoom(value: number): void {
+  const zoom = clampZoom(value);
+  if (snapshot.value) snapshot.value.settings = { ...settings.value, zoom };
+  void applyZoom(zoom);
+  zoomHud.value = `${Math.round(zoom * 100)}%`;
+  window.clearTimeout(zoomHudTimer);
+  zoomHudTimer = window.setTimeout(() => (zoomHud.value = null), 1_100);
+  window.clearTimeout(zoomSaveTimer);
+  zoomSaveTimer = window.setTimeout(() => void updateSettings({ zoom }), 450);
+}
+
+function onWheel(event: WheelEvent): void {
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  setZoom(settings.value.zoom + (event.deltaY < 0 ? ZOOM_RANGE.step : -ZOOM_RANGE.step));
+}
+
+watch([() => settings.value.fontFamily, () => settings.value.fontScale], applyTypography, {
+  immediate: true,
+});
+watch(() => settings.value.zoom, (zoom) => void applyZoom(zoom), { immediate: true });
 
 const beijingTime = (ms: number): string =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));
@@ -282,14 +327,32 @@ function onKeydown(event: KeyboardEvent): void {
     settingsOpen.value = false;
     return;
   }
-  if ((event.ctrlKey || event.metaKey) && event.key === ",") {
+  const mod = event.ctrlKey || event.metaKey;
+  if (!mod) return;
+  if (event.key === ",") {
     event.preventDefault();
     settingsOpen.value = !settingsOpen.value;
+    return;
+  }
+  if (event.key === "=" || event.key === "+") {
+    event.preventDefault();
+    setZoom(settings.value.zoom + ZOOM_RANGE.step);
+    return;
+  }
+  if (event.key === "-") {
+    event.preventDefault();
+    setZoom(settings.value.zoom - ZOOM_RANGE.step);
+    return;
+  }
+  if (event.key === "0") {
+    event.preventDefault();
+    setZoom(1);
   }
 }
 
 onMounted(async () => {
   window.addEventListener("keydown", onKeydown);
+  window.addEventListener("wheel", onWheel, { passive: false });
   darkMedia.addEventListener("change", onSystemTheme);
   tickTimer = window.setInterval(() => (clockNow.value = Date.now()), 1_000);
 
@@ -323,9 +386,12 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener("keydown", onKeydown);
+  window.removeEventListener("wheel", onWheel);
   darkMedia.removeEventListener("change", onSystemTheme);
   window.clearInterval(tickTimer);
   window.clearInterval(updateTimer);
+  window.clearTimeout(zoomSaveTimer);
+  window.clearTimeout(zoomHudTimer);
   unlistenStatus?.();
   unlistenFocus?.();
 });
@@ -355,8 +421,9 @@ onUnmounted(() => {
       />
 
       <template v-else-if="snapshot">
+        <div class="flex min-h-0 flex-1 flex-col overflow-y-auto pr-0.5">
         <div class="flex shrink-0 items-center justify-between gap-2">
-          <div class="flex min-w-0 items-center gap-1.5 text-[10px]">
+          <div class="flex min-w-0 items-center gap-1.5 [font-size:calc(10px*var(--fs))]">
             <span class="relative grid h-[7px] w-[7px] shrink-0 place-items-center">
               <span
                 v-if="!hero.peak"
@@ -386,21 +453,21 @@ onUnmounted(() => {
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <div class="flex min-w-0 items-center gap-1.5">
-                <span class="text-[8.5px] font-medium uppercase tracking-[0.13em]" :class="heroAccent">
+                <span class="[font-size:calc(8.5px*var(--fs))] font-medium uppercase tracking-[0.13em]" :class="heroAccent">
                   DeepSeek API hours
                 </span>
               </div>
-              <h1 class="mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.03em]" :class="heroAccent">
+              <h1 class="mt-1.5 [font-size:calc(26px*var(--fs))] font-semibold leading-none tracking-[-0.03em]" :class="heroAccent">
                 {{ hero.title }}
               </h1>
-              <p class="mt-1.5 max-w-[300px] text-[10px] leading-4 text-muted">{{ hero.detail }}</p>
+              <p class="mt-1.5 max-w-[300px] [font-size:calc(10px*var(--fs))] leading-4 text-muted">{{ hero.detail }}</p>
             </div>
             <div class="shrink-0 text-right">
-              <p class="text-[16px] font-semibold tabular-nums leading-none tracking-[-0.02em]" :class="heroAccent">
+              <p class="[font-size:calc(16px*var(--fs))] font-semibold tabular-nums leading-none tracking-[-0.02em]" :class="heroAccent">
                 {{ hero.countdown }}
               </p>
-              <p class="mt-1 text-[8px] uppercase tracking-[0.06em] text-faint">{{ hero.caption }}</p>
-              <p class="mt-1.5 rounded-[4px] border border-panel/70 bg-panel/60 px-1 py-px text-[8px] tabular-nums text-muted">
+              <p class="mt-1 [font-size:calc(8px*var(--fs))] uppercase tracking-[0.06em] text-faint">{{ hero.caption }}</p>
+              <p class="mt-1.5 rounded-[4px] border border-panel/70 bg-panel/60 px-1 py-px [font-size:calc(8px*var(--fs))] tabular-nums text-muted">
                 {{ hero.rate }}
               </p>
             </div>
@@ -408,14 +475,14 @@ onUnmounted(() => {
 
           <div class="mt-2.5 grid grid-cols-2 divide-x divide-split border-t border-split pt-2">
             <div class="pr-2">
-              <p class="text-[8px] uppercase tracking-[0.08em] text-faint">Beijing · {{ snapshot.beijing.offset }}</p>
-              <p class="mt-0.5 text-[15px] font-medium tabular-nums leading-none text-ink">{{ beijingClock.time }}</p>
-              <p class="mt-0.5 text-[8.5px] text-faint">{{ beijingClock.date }}</p>
+              <p class="[font-size:calc(8px*var(--fs))] uppercase tracking-[0.08em] text-faint">Beijing · {{ snapshot.beijing.offset }}</p>
+              <p class="mt-0.5 [font-size:calc(15px*var(--fs))] font-medium tabular-nums leading-none text-ink">{{ beijingClock.time }}</p>
+              <p class="mt-0.5 [font-size:calc(8.5px*var(--fs))] text-faint">{{ beijingClock.date }}</p>
             </div>
             <div class="pl-3">
-              <p class="text-[8px] uppercase tracking-[0.08em] text-faint">Local · {{ snapshot.local.offset }}</p>
-              <p class="mt-0.5 text-[15px] font-medium tabular-nums leading-none text-ink">{{ localClock.time }}</p>
-              <p class="mt-0.5 text-[8.5px] text-faint">{{ localClock.date }}</p>
+              <p class="[font-size:calc(8px*var(--fs))] uppercase tracking-[0.08em] text-faint">Local · {{ snapshot.local.offset }}</p>
+              <p class="mt-0.5 [font-size:calc(15px*var(--fs))] font-medium tabular-nums leading-none text-ink">{{ localClock.time }}</p>
+              <p class="mt-0.5 [font-size:calc(8.5px*var(--fs))] text-faint">{{ localClock.date }}</p>
             </div>
           </div>
         </section>
@@ -423,11 +490,11 @@ onUnmounted(() => {
         <section class="mt-2.5 shrink-0 rounded-2xl border border-line bg-panel-soft px-3 pb-2 pt-2.5">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-[8.5px] font-medium uppercase tracking-[0.12em] text-faint">Rate timeline</p>
-              <p class="mt-0.5 truncate text-[9px] text-muted">{{ chartCaption }}</p>
+              <p class="[font-size:calc(8.5px*var(--fs))] font-medium uppercase tracking-[0.12em] text-faint">Rate timeline</p>
+              <p class="mt-0.5 truncate [font-size:calc(9px*var(--fs))] text-muted">{{ chartCaption }}</p>
             </div>
             <span
-              class="shrink-0 rounded-[4px] border border-line bg-panel px-1.5 py-0.5 text-[8px] uppercase tracking-[0.05em] text-faint"
+              class="shrink-0 rounded-[4px] border border-line bg-panel px-1.5 py-0.5 [font-size:calc(8px*var(--fs))] uppercase tracking-[0.05em] text-faint"
             >
               {{ settings.chartMode === "day" ? "00–24 Beijing" : "now ±12h" }}
             </span>
@@ -442,26 +509,27 @@ onUnmounted(() => {
         </section>
 
         <section class="mt-2.5 shrink-0 rounded-2xl border border-line bg-panel px-3 py-2">
-          <p class="shrink-0 text-[8.5px] font-medium uppercase tracking-[0.12em] text-faint">Next changes</p>
+          <p class="shrink-0 [font-size:calc(8.5px*var(--fs))] font-medium uppercase tracking-[0.12em] text-faint">Next changes</p>
           <ul class="mt-1 divide-y divide-line-soft">
             <li v-for="change in snapshot.upcoming" :key="change.atMs" class="flex items-center gap-2 py-[7px]">
               <span class="h-[6px] w-[6px] shrink-0 rounded-full" :class="change.peak ? 'bg-peak' : 'bg-brand'" />
               <div class="min-w-0 flex-1">
-                <p class="text-[10px] font-medium leading-tight text-ink">
+                <p class="[font-size:calc(10px*var(--fs))] font-medium leading-tight text-ink">
                   {{ change.peak ? "Peak begins" : "Off-peak begins" }}
                 </p>
-                <p class="mt-0.5 truncate text-[8.5px] leading-tight text-faint">{{ stamp(change.atMs) }}</p>
+                <p class="mt-0.5 truncate [font-size:calc(8.5px*var(--fs))] leading-tight text-faint">{{ stamp(change.atMs) }}</p>
               </div>
-              <span class="shrink-0 text-[9px] tabular-nums text-muted">
+              <span class="shrink-0 [font-size:calc(9px*var(--fs))] tabular-nums text-muted">
                 {{ change.atMs <= clockNow ? "now" : `in ${formatDuration(change.atMs - clockNow)}` }}
               </span>
             </li>
           </ul>
         </section>
 
-        <div class="min-h-2 flex-1" />
+        </div>
 
-        <footer class="flex shrink-0 items-center justify-between gap-2 border-t border-line pt-1.5 text-[8.5px] text-faint">
+
+        <footer class="flex shrink-0 items-center justify-between gap-2 border-t border-line pt-1.5 [font-size:calc(8.5px*var(--fs))] text-faint">
           <button
             type="button"
             class="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-brand"
@@ -486,7 +554,14 @@ onUnmounted(() => {
         <span class="relative grid h-10 w-10 place-items-center rounded-2xl border border-brand-line bg-brand-soft text-brand">
           <Icon name="radar" :size="18" />
         </span>
-        <p class="text-[11px] text-faint">Reading the DeepSeek billing clock…</p>
+        <p class="[font-size:calc(11px*var(--fs))] text-faint">Reading the DeepSeek billing clock…</p>
+      </div>
+
+      <div
+        v-if="zoomHud"
+        class="pointer-events-none absolute bottom-9 left-1/2 z-20 -translate-x-1/2 rounded-full border border-line bg-panel px-2.5 py-1 [font-size:calc(10px*var(--fs))] tabular-nums text-muted shadow-sm"
+      >
+        Zoom {{ zoomHud }}
       </div>
     </main>
   </div>

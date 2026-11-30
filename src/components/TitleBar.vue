@@ -42,12 +42,12 @@ function close(): void {
       <span class="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[6px] bg-brand text-on-brand">
         <Icon name="radar" :size="14" :stroke="1.8" />
       </span>
-      <span class="truncate text-[12.5px] font-medium tracking-[-0.01em] text-ink/85">Seeker</span>
-      <span class="rounded-[4px] border border-brand-line bg-brand-soft px-1 py-px text-[9.5px] font-medium tracking-[0.02em] text-brand">
+      <span class="truncate [font-size:calc(12.5px*var(--fs))] font-medium tracking-[-0.01em] text-ink/85">Seeker</span>
+      <span class="rounded-[4px] border border-brand-line bg-brand-soft px-1 py-px [font-size:calc(9.5px*var(--fs))] font-medium tracking-[0.02em] text-brand">
         v{{ appVersion }}
       </span>
       <span
-        class="rounded-[4px] border px-1 py-px text-[9px] font-medium uppercase tracking-[0.06em]"
+        class="rounded-[4px] border px-1 py-px [font-size:calc(9px*var(--fs))] font-medium uppercase tracking-[0.06em]"
         :class="peak ? 'border-peak-line bg-peak-soft text-peak' : 'border-brand-line bg-brand-soft text-brand'"
       >
         {{ peak ? "Peak" : "Off-peak" }}

@@ -273,6 +273,12 @@ pub fn run() {
             sync_autostart(&handle, &settings);
             tray::setup(app)?;
             if let Some(window) = app.get_webview_window("main") {
+                // Pin the window (and therefore taskbar) icon to the bundled mark.
+                if let Ok(icon) =
+                    tauri::image::Image::from_bytes(include_bytes!("../icons/128x128@2x.png"))
+                {
+                    let _ = window.set_icon(icon);
+                }
                 let closer = handle.clone();
                 window.on_window_event(move |event| {
                     if let WindowEvent::CloseRequested { .. } = event {

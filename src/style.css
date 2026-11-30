@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: Verdana, Geneva, "Segoe UI", Tahoma, sans-serif;
-  --font-mono: Verdana, Geneva, "Segoe UI", Tahoma, sans-serif;
+  --font-sans: var(--font-app, Verdana, Geneva, "Segoe UI", Tahoma, sans-serif);
+  --font-mono: var(--font-app, Verdana, Geneva, "Segoe UI", Tahoma, sans-serif);
 
   --color-shell: #f5f7fb;
   --color-panel: #ffffff;
@@ -92,6 +92,8 @@
 }
 
 :root {
+  --fs: 1;
+  --font-app: Verdana, Geneva, "Segoe UI", Tahoma, sans-serif;
   --accent: #0f766e;
   --accent-strong: #0b5c56;
   --accent-on: #ffffff;
@@ -125,7 +127,7 @@
   body {
     font-family: var(--font-sans);
     color: var(--color-ink);
-    font-size: 14px;
+    font-size: calc(14px * var(--fs));
     user-select: none;
     cursor: default;
   }
@@ -182,7 +184,7 @@
     border: 1px solid var(--color-line);
     background: var(--color-panel);
     padding: 0 10px;
-    font-size: 12px;
+    font-size: calc(12px * var(--fs));
     color: var(--color-ink);
     transition: border-color 120ms ease;
   }
@@ -209,7 +211,7 @@
     height: 26px;
     padding: 0 9px;
     border-radius: 8px;
-    font-size: 10.5px;
+    font-size: calc(10.5px * var(--fs));
     font-weight: 500;
     color: var(--color-muted);
     transition: color 120ms ease, background-color 120ms ease;

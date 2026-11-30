@@ -21,11 +21,12 @@ In Beijing time that is 09:00–12:00 and 14:00–18:00 on working weekdays.
 - **Chinese public holiday calendar** — 2026 and 2027 statutory holidays built in (`shared/deepseek-hours.json`), plus your own extra off-peak dates.
 - **Tray first** — the tray icon is teal while off-peak and amber during peak. Start at login, start hidden, and minimize to tray are all settings.
 - **Light, dark (dark gray), and system themes** with a teal default accent, eight presets, and a custom colour picker.
+- **Zoom and type controls** — Ctrl + scroll wheel (or Ctrl +/−/0) zooms the interface, and Settings offers font family (Verdana default), text size, and an explicit zoom control.
 - **Signed Windows self-updates** with configurable automatic checks.
 
 ## Packages
 
-- Windows: NSIS installer (per-user, signed updater artifacts) and a portable `.7z`.
+- Windows: NSIS installer (per-user, signed updater artifacts) and a portable `.exe`.
 - Debian / Ubuntu: `.deb`. Fedora / RHEL: `.rpm`.
 
 ## Where the hours live

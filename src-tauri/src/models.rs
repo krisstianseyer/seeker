@@ -12,6 +12,9 @@ pub struct Settings {
     pub theme: String,
     pub accent: String,
     pub chart_mode: String,
+    pub font_family: String,
+    pub font_scale: f64,
+    pub zoom: f64,
     pub notifications: bool,
     pub notify_offpeak_begins: bool,
     pub notify_peak_begins: bool,
@@ -33,6 +36,9 @@ impl Default for Settings {
             theme: "system".into(),
             accent: DEFAULT_ACCENT.into(),
             chart_mode: "rolling".into(),
+            font_family: "verdana".into(),
+            font_scale: 1.0,
+            zoom: 1.0,
             notifications: true,
             notify_offpeak_begins: true,
             notify_peak_begins: true,
@@ -63,6 +69,20 @@ impl Settings {
         if !matches!(self.chart_mode.as_str(), "rolling" | "day") {
             self.chart_mode = "rolling".into();
         }
+        if !matches!(
+            self.font_family.as_str(),
+            "verdana" | "segoe" | "tahoma" | "trebuchet" | "georgia" | "consolas"
+        ) {
+            self.font_family = "verdana".into();
+        }
+        if !self.font_scale.is_finite() {
+            self.font_scale = 1.0;
+        }
+        self.font_scale = (self.font_scale.clamp(0.85, 1.35) * 100.0).round() / 100.0;
+        if !self.zoom.is_finite() {
+            self.zoom = 1.0;
+        }
+        self.zoom = (self.zoom.clamp(0.75, 1.75) * 100.0).round() / 100.0;
         if !valid_hex(&self.accent) {
             self.accent = DEFAULT_ACCENT.into();
         }

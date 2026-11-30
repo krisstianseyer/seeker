@@ -12,11 +12,13 @@ DeepSeek API peak and off-peak hours, live in your tray.
 - Tray icon tinted teal off-peak and amber during peak, with Show / Quit and a live countdown in the menu.
 - Start at login, start hidden in the tray, and minimize to tray.
 - Light, dark (dark gray), and system themes, plus an accent colour picker with eight presets.
+- Ctrl + scroll wheel zoom (also Ctrl +/−/0) with a persistent zoom level, plus font family (Verdana default) and text size settings.
+- Reworked app and tray icons so the radar mark stays legible at 16 px.
 - Signed Windows self-updates with configurable automatic checks.
 
 ### Packages
 
-- Windows: NSIS installer (per-user) and portable `.7z`.
+- Windows: NSIS installer (per-user) and portable `.exe`.
 - Debian / Ubuntu: `.deb`.
 - Fedora / RHEL: `.rpm`.
 
