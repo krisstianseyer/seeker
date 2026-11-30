@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { ChartMode, ChartWindow } from "../lib/types";
+import { PEAK_BAND_RANGE, type ChartMode, type ChartWindow } from "../lib/types";
 
 const props = defineProps<{
   chart: ChartWindow;
   nowMs: number;
   mode: ChartMode;
+  bandStrength: number;
 }>();
 
 const VIEW_W = 1000;
 const VIEW_H = 100;
+
+const bandFill = computed(() => {
+  const strength = Math.min(PEAK_BAND_RANGE.max, Math.max(PEAK_BAND_RANGE.min, props.bandStrength));
+  return `color-mix(in srgb, var(--color-hero-peak) ${strength}%, var(--color-panel))`;
+});
 
 const geometry = computed(() => {
   const { startMs, endMs, segments } = props.chart;
@@ -71,7 +77,7 @@ const nowLabel = computed(() => (props.mode === "rolling" ? "now centered" : "Be
           y="0"
           :width="band.width"
           :height="VIEW_H"
-          fill="var(--color-peak-band)"
+          :fill="bandFill"
         />
         <line
           :x1="geometry.nowX * 10"
@@ -111,7 +117,7 @@ const nowLabel = computed(() => (props.mode === "rolling" ? "now centered" : "Be
     <div class="mt-2 flex items-center justify-between border-t border-line-soft pt-1.5 [font-size:calc(8.5px*var(--fs))]">
       <div class="flex items-center gap-3">
         <span class="inline-flex items-center gap-1 text-muted">
-          <span class="h-[6px] w-[6px] rounded-[1px] bg-peak-band ring-1 ring-hero-peak/45" />
+          <span class="h-[6px] w-[6px] rounded-[1px] ring-1 ring-hero-peak/45" :style="{ backgroundColor: bandFill }" />
           Peak
         </span>
         <span class="inline-flex items-center gap-1 text-muted">

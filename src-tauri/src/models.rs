@@ -16,6 +16,7 @@ pub struct Settings {
     pub font_family: String,
     pub font_scale: f64,
     pub zoom: f64,
+    pub peak_band_strength: i64,
     pub notifications: bool,
     pub notify_offpeak_begins: bool,
     pub notify_peak_begins: bool,
@@ -40,6 +41,7 @@ impl Default for Settings {
             font_family: "verdana".into(),
             font_scale: 1.0,
             zoom: 1.0,
+            peak_band_strength: 45,
             notifications: true,
             notify_offpeak_begins: true,
             notify_peak_begins: true,
@@ -84,6 +86,7 @@ impl Settings {
             self.zoom = 1.0;
         }
         self.zoom = (self.zoom.clamp(0.75, 1.75) * 100.0).round() / 100.0;
+        self.peak_band_strength = self.peak_band_strength.clamp(10, 70);
         if !valid_hex(&self.accent) || self.accent.eq_ignore_ascii_case(LEGACY_ACCENT) {
             self.accent = DEFAULT_ACCENT.into();
         }

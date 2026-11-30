@@ -509,6 +509,7 @@ onUnmounted(() => {
             :chart="chart"
             :now-ms="clockNow"
             :mode="settings.chartMode"
+            :band-strength="settings.peakBandStrength"
           />
         </section>
 

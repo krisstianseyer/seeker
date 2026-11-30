@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import Icon from "./Icon.vue";
 import ToggleSwitch from "./ToggleSwitch.vue";
-import { ACCENT_PRESETS, FONT_FAMILIES, FONT_SCALES, ZOOM_RANGE, type AppInfo, type Settings, type ThemeMode, type UpdateInfo } from "../lib/types";
+import { ACCENT_PRESETS, FONT_FAMILIES, FONT_SCALES, PEAK_BAND_RANGE, ZOOM_RANGE, type AppInfo, type Settings, type ThemeMode, type UpdateInfo } from "../lib/types";
 
 const props = defineProps<{
   settings: Settings;
@@ -38,7 +38,7 @@ function patch(change: Partial<Settings>): void {
   emit("update", change);
 }
 
-function setNumber(key: "peakLeadMinutes" | "updateIntervalHours", value: string, min: number, max: number): void {
+function setNumber(key: "peakLeadMinutes" | "updateIntervalHours" | "peakBandStrength", value: string, min: number, max: number): void {
   const parsed = Number.parseInt(value, 10);
   if (Number.isNaN(parsed)) return;
   patch({ [key]: Math.min(max, Math.max(min, parsed)) } as Partial<Settings>);
@@ -272,6 +272,36 @@ function formatDay(date: string): string {
                 @click="patch({ chartMode: 'day' })"
               >
                 Beijing day
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 py-2" title="How red the peak blocks are in the rate timeline. Higher is stronger.">
+            <div>
+              <p class="[font-size:calc(11px*var(--fs))] font-medium text-ink">Peak band shade</p>
+              <p class="[font-size:calc(9px*var(--fs))] text-faint">Red strength of the peak blocks</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                aria-label="Lighter peak band"
+                title="Lighter"
+                class="grid h-7 w-7 place-items-center rounded-lg border border-line bg-panel text-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand"
+                @click="setNumber('peakBandStrength', String(props.settings.peakBandStrength - PEAK_BAND_RANGE.step), PEAK_BAND_RANGE.min, PEAK_BAND_RANGE.max)"
+              >
+                <Icon name="minimize" :size="11" :stroke="2" />
+              </button>
+              <span class="w-[38px] text-center [font-size:calc(10px*var(--fs))] tabular-nums text-ink">
+                {{ Math.round(props.settings.peakBandStrength) }}%
+              </span>
+              <button
+                type="button"
+                aria-label="Stronger peak band"
+                title="Stronger"
+                class="grid h-7 w-7 place-items-center rounded-lg border border-line bg-panel text-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand"
+                @click="setNumber('peakBandStrength', String(props.settings.peakBandStrength + PEAK_BAND_RANGE.step), PEAK_BAND_RANGE.min, PEAK_BAND_RANGE.max)"
+              >
+                <Icon name="plus" :size="11" :stroke="2" />
               </button>
             </div>
           </div>
