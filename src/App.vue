@@ -94,8 +94,12 @@ function applyAccent(): void {
   const hex = settings.value.accent;
   const base = hexToRgb(hex);
   const dark = resolvedTheme.value === "dark";
-  const display = dark ? mix(base, 255, 0.34) : base;
-  const strong = dark ? mix(base, 255, 0.55) : mix(base, 0, 0.18);
+  // A neutral accent is white in dark mode and dark gray in light mode.
+  const neutral = luminance(base) > 0.86;
+  const neutralDisplay: [number, number, number] = [0x2f, 0x33, 0x39];
+  const neutralStrong: [number, number, number] = [0x17, 0x1a, 0x1e];
+  const display = dark ? mix(base, 255, 0.34) : neutral ? neutralDisplay : base;
+  const strong = dark ? mix(base, 255, 0.55) : neutral ? neutralStrong : mix(base, 0, 0.18);
   const onAccent = luminance(display) > 0.62 ? "#101614" : "#ffffff";
   const root = document.documentElement.style;
   root.setProperty("--accent", rgbToHex(display));
@@ -240,9 +244,9 @@ const hero = computed(() => {
 });
 
 const heroTone = computed(() =>
-  hero.value.peak ? "border-peak-line bg-peak-soft" : "border-brand-line bg-brand-soft",
+  hero.value.peak ? "border-hero-peak-line bg-hero-peak-soft" : "border-hero-off-line bg-hero-off-soft",
 );
-const heroAccent = computed(() => (hero.value.peak ? "text-peak" : "text-brand"));
+const heroAccent = computed(() => (hero.value.peak ? "text-hero-peak" : "text-hero-off"));
 
 const chartCaption = computed(() =>
   settings.value.chartMode === "day"
@@ -453,7 +457,7 @@ onUnmounted(() => {
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <div class="flex min-w-0 items-center gap-1.5">
-                <span class="[font-size:calc(8.5px*var(--fs))] font-medium uppercase tracking-[0.13em]" :class="heroAccent">
+                <span class="[font-size:calc(8.5px*var(--fs))] font-medium uppercase tracking-[0.13em] text-hero-label">
                   DeepSeek API hours
                 </span>
               </div>

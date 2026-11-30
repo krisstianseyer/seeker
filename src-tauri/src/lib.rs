@@ -3,7 +3,7 @@ mod schedule;
 mod tray;
 
 use chrono::{DateTime, Local, TimeZone, Utc};
-use models::{app_info, Clock, Settings, Snapshot, STATUS_EVENT};
+use models::{app_info, Clock, Settings, Snapshot, STATUS_EVENT, DEFAULT_ACCENT};
 use schedule::Rules;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -165,11 +165,21 @@ fn check_notifications(app: &AppHandle, snapshot: &Snapshot) {
 
 fn read_settings(dir: &Path) -> Settings {
     let path = dir.join("settings.json");
-    std::fs::read_to_string(path)
+    let mut settings = std::fs::read_to_string(path)
         .ok()
         .and_then(|raw| serde_json::from_str::<Settings>(&raw).ok())
         .unwrap_or_default()
-        .sanitized()
+        .sanitized();
+
+    // 1.2.0 moved the accent to a neutral (white in dark mode, dark gray in
+    // light mode). Reset a saved accent once, then leave the setting alone.
+    let migrated = dir.join(".accent-neutral");
+    if !migrated.exists() {
+        settings.accent = DEFAULT_ACCENT.into();
+        let _ = write_json(dir, "settings.json", &settings);
+        let _ = std::fs::write(migrated, b"1");
+    }
+    settings
 }
 
 fn write_json<T: serde::Serialize>(dir: &Path, name: &str, value: &T) -> Result<(), String> {

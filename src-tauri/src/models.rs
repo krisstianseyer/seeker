@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 pub const STATUS_EVENT: &str = "seeker://snapshot";
-pub const DEFAULT_ACCENT: &str = "#0f766e";
+pub const DEFAULT_ACCENT: &str = "#ffffff";
+const LEGACY_ACCENT: &str = "#0f766e";
 pub const REPO_URL: &str = "https://github.com/krisstianseyer/seeker";
 pub const GIVE_BACK_URL: &str = "https://ko-fi.com/krisstian";
 pub const RELEASES_URL: &str = "https://github.com/krisstianseyer/seeker/releases/latest";
@@ -83,7 +84,7 @@ impl Settings {
             self.zoom = 1.0;
         }
         self.zoom = (self.zoom.clamp(0.75, 1.75) * 100.0).round() / 100.0;
-        if !valid_hex(&self.accent) {
+        if !valid_hex(&self.accent) || self.accent.eq_ignore_ascii_case(LEGACY_ACCENT) {
             self.accent = DEFAULT_ACCENT.into();
         }
         self.accent = self.accent.to_lowercase();

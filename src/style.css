@@ -39,6 +39,13 @@
   --color-peak-soft: #fdf6e8;
   --color-peak-line: #ecd9a6;
   --color-peak-band: color-mix(in srgb, var(--color-peak) 18%, var(--color-panel));
+  --color-hero-peak: #c0322a;
+  --color-hero-peak-soft: #fdf0ef;
+  --color-hero-peak-line: #f0c7c3;
+  --color-hero-off: #15803d;
+  --color-hero-off-soft: #eef8f1;
+  --color-hero-off-line: #bfe3cd;
+  --color-hero-label: #2f3339;
   --color-danger: #c2413a;
   --color-danger-strong: #a83630;
   --color-danger-soft: #fdf0ef;
@@ -84,6 +91,13 @@
   --color-peak-soft: #3a3223;
   --color-peak-line: #5d4d2c;
   --color-peak-band: color-mix(in srgb, var(--color-peak) 22%, var(--color-panel));
+  --color-hero-peak: #f2786f;
+  --color-hero-peak-soft: #382424;
+  --color-hero-peak-line: #5c3835;
+  --color-hero-off: #4ade80;
+  --color-hero-off-soft: #1e3328;
+  --color-hero-off-line: #345c46;
+  --color-hero-label: #ffffff;
   --color-danger: #f0776f;
   --color-danger-strong: #f78e87;
   --color-danger-soft: #3a2727;

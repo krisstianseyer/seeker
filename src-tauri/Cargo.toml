@@ -1,6 +1,6 @@
 [package]
 name = "seeker"
-version = "1.1.0"
+version = "1.2.0"
 description = "DeepSeek API peak and off-peak hours, live in your tray"
 authors = ["Krisstian"]
 edition = "2021"

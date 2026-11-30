@@ -27,8 +27,8 @@ function toggle(): void {
   >
     <span
       :class="[
-        'absolute top-1/2 h-[13px] w-[13px] -translate-y-1/2 rounded-full bg-knob transition-all duration-150',
-        props.modelValue ? 'left-[16px]' : 'left-[2px]',
+        'absolute top-1/2 h-[13px] w-[13px] -translate-y-1/2 rounded-full transition-all duration-150',
+        props.modelValue ? 'left-[16px] bg-on-brand' : 'left-[2px] bg-knob',
       ]"
     />
   </button>

@@ -81,7 +81,7 @@ export const SETTINGS_STORAGE_KEY = "seeker:settings";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
-  accent: "#0f766e",
+  accent: "#ffffff",
   chartMode: "rolling",
   fontFamily: "verdana",
   fontScale: 1,
@@ -114,7 +114,7 @@ export const ZOOM_RANGE = { min: 0.75, max: 1.75, step: 0.05 } as const;
 export const FONT_SCALES = [0.9, 1, 1.1, 1.2, 1.3] as const;
 
 export const ACCENT_PRESETS: Array<{ name: string; value: string }> = [
-  { name: "Deep teal", value: "#0f766e" },
+  { name: "White", value: "#ffffff" },
   { name: "Pine", value: "#166534" },
   { name: "Graphite", value: "#475569" },
   { name: "Cyan", value: "#0e7490" },

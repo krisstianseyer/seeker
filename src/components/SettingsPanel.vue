@@ -55,6 +55,12 @@ function validHex(value: string): boolean {
   return /^#[0-9a-f]{6}$/i.test(value.trim());
 }
 
+function swatchInk(value: string): string {
+  const hex = Number.parseInt(value.replace("#", ""), 16);
+  const luminance = (0.2126 * ((hex >> 16) & 255) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255)) / 255;
+  return luminance > 0.62 ? "text-ink/70" : "text-white";
+}
+
 function onCustomColour(value: string): void {
   if (validHex(value)) patch({ accent: value.toLowerCase() });
 }
@@ -166,7 +172,7 @@ function formatDay(date: string): string {
                 :style="{ background: preset.value }"
                 @click="patch({ accent: preset.value })"
               >
-                <Icon v-if="props.settings.accent === preset.value" name="check" :size="9" :stroke="2.4" class="text-white" />
+                <Icon v-if="props.settings.accent === preset.value" name="check" :size="9" :stroke="2.4" :class="swatchInk(preset.value)" />
               </button>
             </div>
           </div>

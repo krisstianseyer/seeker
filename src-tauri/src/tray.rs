@@ -19,7 +19,24 @@ fn parse_hex(value: &str) -> (u8, u8, u8) {
             return (r, g, b);
         }
     }
-    (15, 118, 110)
+    (255, 255, 255)
+}
+
+/// A neutral accent is white in dark mode, so the icon would vanish on a light
+/// taskbar. Match the UI instead, which resolves it to dark gray in light mode.
+fn visible_accent(app: &AppHandle, accent: (u8, u8, u8)) -> (u8, u8, u8) {
+    let light = app
+        .get_webview_window("main")
+        .and_then(|window| window.theme().ok())
+        .map(|theme| theme == tauri::Theme::Light)
+        .unwrap_or(false);
+    let luminance =
+        (0.2126 * accent.0 as f32 + 0.7152 * accent.1 as f32 + 0.0722 * accent.2 as f32) / 255.0;
+    if light && luminance > 0.86 {
+        (0x2f, 0x33, 0x39)
+    } else {
+        accent
+    }
 }
 
 /// Draws the radar mark at runtime so the tray colour can follow both the peak
@@ -146,7 +163,7 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
 
     TrayIconBuilder::with_id("main-tray")
         .tooltip("Seeker — starting")
-        .icon(tray_image((15, 118, 110), false))
+        .icon(tray_image(visible_accent(app.handle(), (255, 255, 255)), false))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -180,7 +197,7 @@ pub fn update(app: &AppHandle, snapshot: &Snapshot) {
     let Some(tray) = app.tray_by_id("main-tray") else {
         return;
     };
-    let accent = parse_hex(&snapshot.settings.accent);
+    let accent = visible_accent(app, parse_hex(&snapshot.settings.accent));
     let icon = tray_image(accent, snapshot.is_peak);
     if tray.set_icon(Some(icon)).is_err() {
         let _ = tray.set_visible(false);
