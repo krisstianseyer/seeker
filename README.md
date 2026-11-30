@@ -15,7 +15,7 @@ In Beijing time that is 09:00–12:00 and 14:00–18:00 on working weekdays.
 ## Highlights
 
 - **Live state** — off-peak or peak, with the reason (peak window, weekend, Chinese public holiday) and the exact moment it changes next. The hero card runs green off-peak and red at peak.
-- **24-hour step chart** — peak bands, the off-peak baseline, a now marker, and the current rate level. Switch between *now centred* (±12h) and the *Beijing calendar day* in Settings.
+- **Rate timeline** — peak bands, the off-peak baseline, a now marker, and the current rate level. Switch between *now centered* (±12h) and the *Beijing calendar day* in Settings.
 - **Two clocks** — Beijing time is primary because DeepSeek publishes its billing windows in UTC/Beijing terms; your local time sits beside it.
 - **Desktop notifications** — off-peak begins, peak begins, and a lead-time warning before peak. Suppress while the window is focused. Every event toggles independently.
 - **Chinese public holiday calendar** — 2026 and 2027 statutory holidays built in (`shared/deepseek-hours.json`), plus your own extra off-peak dates.

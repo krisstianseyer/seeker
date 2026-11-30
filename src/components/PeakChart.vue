@@ -51,11 +51,11 @@ const geometry = computed(() => {
 const ticks = computed(() => {
   const { startMs, endMs } = props.chart;
   const dateFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", weekday: "short" });
-  const timeFormat = new Intl.DateTimeFormat("en-GB", {
+  const timeFormat = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Shanghai",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    hour12: false,
+    hour12: true,
   });
   const dayOf = (ms: number): string => dateFormat.format(new Date(ms));
   const out: Array<{ time: string; day: string }> = [];
@@ -68,7 +68,7 @@ const ticks = computed(() => {
   return out;
 });
 
-const nowLabel = computed(() => (props.mode === "rolling" ? "now centred" : "Beijing day"));
+const nowLabel = computed(() => (props.mode === "rolling" ? "now centered" : "Beijing day"));
 </script>
 
 <template>
@@ -133,7 +133,7 @@ const nowLabel = computed(() => (props.mode === "rolling" ? "now centred" : "Bei
         ]"
       >
         <span class="h-[9px] [font-size:calc(7.5px*var(--fs))] uppercase tracking-[0.04em] text-faint">{{ tick.day }}</span>
-        <span class="text-muted">{{ tick.time }}</span>
+        <span class="whitespace-nowrap text-muted">{{ tick.time }}</span>
       </span>
     </div>
 

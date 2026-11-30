@@ -254,7 +254,7 @@ function formatDay(date: string): string {
           <div class="flex items-center justify-between gap-3 py-2" title="Rolling keeps now in the middle of the chart; Beijing day pins the axis to 00:00-24:00 Beijing time.">
             <div>
               <p class="[font-size:calc(11px*var(--fs))] font-medium text-ink">Chart window</p>
-              <p class="[font-size:calc(9px*var(--fs))] text-faint">Now centred, or the Beijing day</p>
+              <p class="[font-size:calc(9px*var(--fs))] text-faint">Now centered, or the Beijing day</p>
             </div>
             <div class="seg shrink-0">
               <button

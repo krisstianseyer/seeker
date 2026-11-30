@@ -90,19 +90,19 @@ function offsetLabel(ms: number): string {
 }
 
 function clockAt(ms: number, timeZone: string | undefined, offset: string): Clock {
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
-    hour12: false,
+    hour12: true,
     weekday: "short",
     day: "2-digit",
     month: "short",
   }).formatToParts(new Date(ms));
   const pick = (type: string): string => parts.find((part) => part.type === type)?.value ?? "";
   return {
-    time: `${pick("hour")}:${pick("minute")}:${pick("second")}`,
+    time: `${pick("hour")}:${pick("minute")}:${pick("second")} ${pick("dayPeriod")}`,
     date: `${pick("weekday")} ${pick("day")} ${pick("month")}`,
     offset,
   };

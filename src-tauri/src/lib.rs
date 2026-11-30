@@ -2,7 +2,7 @@ mod models;
 mod schedule;
 mod tray;
 
-use chrono::{DateTime, Local, TimeZone, Utc};
+use chrono::{DateTime, Local, TimeZone, Timelike, Utc};
 use models::{app_info, Clock, Settings, Snapshot, STATUS_EVENT, DEFAULT_ACCENT};
 use schedule::Rules;
 use std::path::{Path, PathBuf};
@@ -21,12 +21,23 @@ pub struct AppState {
     pub rules: Rules,
 }
 
+/// Twelve-hour clock parts for the zero-to-twenty-three hour value.
+fn twelve_hour(hour: u32) -> (u32, &'static str) {
+    let period = if hour < 12 { "AM" } else { "PM" };
+    let hour12 = match hour % 12 {
+        0 => 12,
+        other => other,
+    };
+    (hour12, period)
+}
+
 fn clock_of<Tz: TimeZone>(moment: DateTime<Tz>) -> Clock
 where
     Tz::Offset: std::fmt::Display,
 {
+    let (hour, period) = twelve_hour(moment.hour());
     Clock {
-        time: moment.format("%H:%M:%S").to_string(),
+        time: format!("{hour}:{:02}:{:02} {period}", moment.minute(), moment.second()),
         date: moment.format("%a %d %b").to_string(),
         offset: format!("UTC{}", moment.format("%:z")),
     }
@@ -82,7 +93,11 @@ fn send(app: &AppHandle, title: &str, body: &str) {
 fn beijing_time(app: &AppHandle, at_ms: i64) -> String {
     let rules = &app.state::<AppState>().rules;
     match DateTime::from_timestamp_millis(at_ms) {
-        Some(instant) => rules.beijing(instant).format("%H:%M").to_string(),
+        Some(instant) => {
+            let local = rules.beijing(instant);
+            let (hour, period) = twelve_hour(local.hour());
+            format!("{hour}:{:02} {period}", local.minute())
+        }
         None => "--:--".into(),
     }
 }

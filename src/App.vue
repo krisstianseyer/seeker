@@ -161,43 +161,43 @@ watch([() => settings.value.fontFamily, () => settings.value.fontScale], applyTy
 watch(() => settings.value.zoom, (zoom) => void applyZoom(zoom), { immediate: true });
 
 const beijingTime = (ms: number): string =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));
+  new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Shanghai", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(ms));
 const localTime = (ms: number): string =>
-  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));
+  new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(ms));
 const beijingDay = (ms: number): string =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", weekday: "short" }).format(new Date(ms));
 
 const beijingClock = computed(() => {
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Shanghai",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
-    hour12: false,
+    hour12: true,
     weekday: "short",
     day: "2-digit",
     month: "short",
   }).formatToParts(new Date(clockNow.value));
   const pick = (type: string): string => parts.find((part) => part.type === type)?.value ?? "";
   return {
-    time: `${pick("hour")}:${pick("minute")}:${pick("second")}`,
+    time: `${pick("hour")}:${pick("minute")}:${pick("second")} ${pick("dayPeriod")}`,
     date: `${pick("weekday")} ${pick("day")} ${pick("month")}`,
   };
 });
 
 const localClock = computed(() => {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
+  const parts = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
-    hour12: false,
+    hour12: true,
     weekday: "short",
     day: "2-digit",
     month: "short",
   }).formatToParts(new Date(clockNow.value));
   const pick = (type: string): string => parts.find((part) => part.type === type)?.value ?? "";
   return {
-    time: `${pick("hour")}:${pick("minute")}:${pick("second")}`,
+    time: `${pick("hour")}:${pick("minute")}:${pick("second")} ${pick("dayPeriod")}`,
     date: `${pick("weekday")} ${pick("day")} ${pick("month")}`,
   };
 });
