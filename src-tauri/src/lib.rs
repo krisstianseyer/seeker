@@ -28,7 +28,7 @@ where
     Clock {
         time: moment.format("%H:%M:%S").to_string(),
         date: moment.format("%a %d %b").to_string(),
-        offset: moment.format("%:z").to_string(),
+        offset: format!("UTC{}", moment.format("%:z")),
     }
 }
 
