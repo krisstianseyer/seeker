@@ -406,7 +406,7 @@ onUnmounted(() => {
     <TitleBar :minimize-to-tray="settings.minimizeToTray" :peak="isPeak" />
 
     <main
-      class="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 flex-col rounded-[20px] border border-line bg-panel px-4 pb-2 pt-3"
+      class="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 flex-col px-4 pb-2 pt-3"
     >
       <SettingsPanel
         v-if="snapshot && settingsOpen"
