@@ -54,9 +54,9 @@ const app = computed(
     snapshot.value?.app ?? {
       version: __APP_VERSION__,
       os: "web",
-      repoUrl: "https://github.com/krisstianseyer/seeker",
+      repoUrl: "https://github.com/krisstianseyer/kairos",
       giveBackUrl: "https://ko-fi.com/krisstian",
-      releasesUrl: "https://github.com/krisstianseyer/seeker/releases/latest",
+      releasesUrl: "https://github.com/krisstianseyer/kairos/releases/latest",
       tauri: false,
     },
 );
@@ -296,8 +296,8 @@ async function runUpdateCheck(manual = false): Promise<void> {
   updateError.value = null;
   try {
     updateInfo.value = await checkForUpdate();
-    localStorage.setItem("seeker:last-update-check", String(Date.now()));
-    if (manual && !updateInfo.value) updateError.value = "Seeker is up to date.";
+    localStorage.setItem("kairos:last-update-check", String(Date.now()));
+    if (manual && !updateInfo.value) updateError.value = "Kairos is up to date.";
   } catch (error) {
     if (manual) updateError.value = String(error).replace(/^Error:\s*/, "");
   } finally {
@@ -322,7 +322,7 @@ async function installFoundUpdate(): Promise<void> {
 
 function runUpdateSchedule(): void {
   if (!isTauri || !settings.value.autoUpdate) return;
-  const last = Number(localStorage.getItem("seeker:last-update-check") ?? 0);
+  const last = Number(localStorage.getItem("kairos:last-update-check") ?? 0);
   if (Date.now() - last >= settings.value.updateIntervalHours * 3_600_000) void runUpdateCheck(false);
 }
 
@@ -538,7 +538,7 @@ onUnmounted(() => {
           <button
             type="button"
             class="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-brand"
-            title="Support Seeker on Ko-fi"
+            title="Support Kairos on Ko-fi"
             @click="openUrl(app.giveBackUrl)"
           >
             <span class="truncate">❤️ Give Back</span>
@@ -549,7 +549,7 @@ onUnmounted(() => {
             title="Open the repository on GitHub"
             @click="openUrl(app.repoUrl)"
           >
-            <span class="truncate">github.com/krisstianseyer/seeker</span>
+            <span class="truncate">github.com/krisstianseyer/kairos</span>
             <Icon name="external" :size="9" class="shrink-0" />
           </button>
         </footer>

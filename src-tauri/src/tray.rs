@@ -152,9 +152,9 @@ fn remaining_label(snapshot: &Snapshot) -> String {
 }
 
 pub fn setup(app: &tauri::App) -> tauri::Result<()> {
-    let status = MenuItem::with_id(app, "status", "Seeker — starting", false, None::<&str>)?;
-    let show = MenuItem::with_id(app, "show", "Show Seeker", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Seeker", true, None::<&str>)?;
+    let status = MenuItem::with_id(app, "status", "Kairos — starting", false, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Show Kairos", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Kairos", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&status, &separator, &show, &quit])?;
     app.manage(TrayMenu {
@@ -162,7 +162,7 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
     });
 
     TrayIconBuilder::with_id("main-tray")
-        .tooltip("Seeker — starting")
+        .tooltip("Kairos — starting")
         .icon(tray_image(visible_accent(app.handle(), (255, 255, 255)), false))
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -208,9 +208,9 @@ pub fn update(app: &AppHandle, snapshot: &Snapshot) {
     let label = if snapshot.is_peak { "Peak" } else { "Off-peak" };
     let remaining = remaining_label(snapshot);
     let tooltip = if remaining.is_empty() {
-        format!("Seeker — {label}")
+        format!("Kairos — {label}")
     } else {
-        format!("Seeker — {label} · {remaining} left")
+        format!("Kairos — {label} · {remaining} left")
     };
     let _ = tray.set_tooltip(Some(tooltip));
 

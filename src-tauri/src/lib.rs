@@ -324,5 +324,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Seeker");
+        .expect("error while running Kairos");
 }

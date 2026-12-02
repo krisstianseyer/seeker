@@ -1,4 +1,4 @@
-"""Renders the Seeker app icon: a bold radar sweep on a deep-teal tile.
+"""Renders the Kairos app icon: a bold radar sweep on a deep-teal tile.
 
 The mark is kept deliberately chunky so it stays readable at 16 px in the
 Windows notification area and at 24 px on the taskbar.

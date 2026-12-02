@@ -24,7 +24,7 @@ export async function saveSettings(settings: Settings): Promise<Settings> {
 
 export async function listenSnapshot(handler: (snapshot: Snapshot) => void): Promise<() => void> {
   if (!isTauri) return () => {};
-  return listen<Snapshot>("seeker://snapshot", (event) => handler(event.payload));
+  return listen<Snapshot>("kairos://snapshot", (event) => handler(event.payload));
 }
 
 export function refreshPreview(): Snapshot | null {

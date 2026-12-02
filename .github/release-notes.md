@@ -1,11 +1,12 @@
-## Seeker
+## Kairos
 
 DeepSeek API peak and off-peak hours, live in your tray.
 
-### Changes in 1.3.1
+### Changes in 1.4.0
 
-- The peak bands can now be the full red: **Peak band shade** runs from 10% to 100% and defaults to 100%, so a peak block is a solid red block rather than a pink wash.
-- New `--color-peak-block` token gives the bars a true red in both themes (`#c0322a` light, `#e04a42` dark) instead of reusing the lighter hero text colour.
+- The app is now **Kairos** — new name, window and tray labels, installer, portable build, and repository URLs.
+- New app identifier `com.krisstian.kairos`; settings move to the new profile folder, so existing preferences start from defaults.
+- New data keys (`kairos:settings`, `kairos:last-update-check`) and status event `kairos://snapshot`.
 
 ### Packages
 

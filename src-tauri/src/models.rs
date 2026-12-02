@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-pub const STATUS_EVENT: &str = "seeker://snapshot";
+pub const STATUS_EVENT: &str = "kairos://snapshot";
 pub const DEFAULT_ACCENT: &str = "#ffffff";
 const LEGACY_ACCENT: &str = "#0f766e";
-pub const REPO_URL: &str = "https://github.com/krisstianseyer/seeker";
+pub const REPO_URL: &str = "https://github.com/krisstianseyer/kairos";
 pub const GIVE_BACK_URL: &str = "https://ko-fi.com/krisstian";
-pub const RELEASES_URL: &str = "https://github.com/krisstianseyer/seeker/releases/latest";
+pub const RELEASES_URL: &str = "https://github.com/krisstianseyer/kairos/releases/latest";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

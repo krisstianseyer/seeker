@@ -42,7 +42,7 @@ function close(): void {
       <span class="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[6px] bg-brand text-on-brand">
         <Icon name="radar" :size="14" :stroke="1.8" />
       </span>
-      <span class="truncate [font-size:calc(12.5px*var(--fs))] font-medium tracking-[-0.01em] text-ink/85">Seeker</span>
+      <span class="truncate [font-size:calc(12.5px*var(--fs))] font-medium tracking-[-0.01em] text-ink/85">Kairos</span>
       <span class="rounded-[4px] border border-brand-line bg-brand-soft px-1 py-px [font-size:calc(9.5px*var(--fs))] font-medium tracking-[0.02em] text-brand">
         v{{ appVersion }}
       </span>
@@ -76,7 +76,7 @@ function close(): void {
       <button
         type="button"
         aria-label="Close"
-        title="Quit Seeker"
+        title="Quit Kairos"
         class="grid h-8 w-9 place-items-center rounded-md text-muted transition-colors duration-100 hover:bg-danger hover:text-on-danger"
         @click="close"
       >

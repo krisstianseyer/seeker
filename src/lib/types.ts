@@ -78,7 +78,7 @@ export interface UpdateInfo {
   date: string | null;
 }
 
-export const SETTINGS_STORAGE_KEY = "seeker:settings";
+export const SETTINGS_STORAGE_KEY = "kairos:settings";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",

@@ -1,8 +1,8 @@
-# Seeker
+# Kairos
 
 DeepSeek API peak and off-peak hours, live in your tray.
 
-Seeker answers one question at a glance: **is DeepSeek billing at peak rates right now, and when does it change?** It shows a 24-hour step chart with the two peak windows, both clocks (Beijing and yours), a countdown to the next rate change, and optional desktop notifications.
+Kairos answers one question at a glance: **is DeepSeek billing at peak rates right now, and when does it change?** It shows a 24-hour step chart with the two peak windows, both clocks (Beijing and yours), a countdown to the next rate change, and optional desktop notifications.
 
 ## The rule it tracks
 
@@ -47,8 +47,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 Settings are stored as JSON in the app config directory:
 
-- Windows: `%APPDATA%\com.krisstian.seeker\settings.json`
-- Linux: `~/.config/com.krisstian.seeker/settings.json`
+- Windows: `%APPDATA%\com.krisstian.kairos\settings.json`
+- Linux: `~/.config/com.krisstian.kairos/settings.json`
 
 ## Stack
 

@@ -309,7 +309,7 @@ function formatDay(date: string): string {
       </section>
 
       <section class="rounded-xl border border-line">
-        <div class="flex items-center justify-between px-3 py-2.5" title="Seeker only notifies when a rate window starts, never repeatedly.">
+        <div class="flex items-center justify-between px-3 py-2.5" title="Kairos only notifies when a rate window starts, never repeatedly.">
           <div class="flex items-center gap-1.5">
             <Icon name="bell" :size="11" class="text-brand" />
             <div>
@@ -355,7 +355,7 @@ function formatDay(date: string): string {
               <span class="[font-size:calc(9px*var(--fs))] text-faint">min</span>
             </label>
           </div>
-          <div class="flex items-center justify-between gap-3 py-1.5" title="Skip notifications while the Seeker window has focus.">
+          <div class="flex items-center justify-between gap-3 py-1.5" title="Skip notifications while the Kairos window has focus.">
             <div>
               <p class="[font-size:calc(10.5px*var(--fs))] text-ink">Suppress while focused</p>
               <p class="[font-size:calc(9px*var(--fs))] text-faint">No pop-ups while you are looking at it</p>
@@ -375,7 +375,7 @@ function formatDay(date: string): string {
           <h2 class="[font-size:calc(11.5px*var(--fs))] font-semibold text-ink">Startup &amp; tray</h2>
         </div>
         <div class="divide-y divide-line-soft px-3 pb-1.5">
-          <div class="flex items-center justify-between gap-3 py-2" title="Launch Seeker when you sign in. No admin rights required.">
+          <div class="flex items-center justify-between gap-3 py-2" title="Launch Kairos when you sign in. No admin rights required.">
             <div>
               <p class="[font-size:calc(11px*var(--fs))] font-medium text-ink">Start at login</p>
               <p class="[font-size:calc(9px*var(--fs))] text-faint">Runs from the tray after sign-in</p>
@@ -473,7 +473,7 @@ function formatDay(date: string): string {
           <ToggleSwitch :model-value="props.settings.autoUpdate" @update:model-value="patch({ autoUpdate: $event })" />
         </div>
         <div class="divide-y divide-line-soft border-t border-line px-3 pb-1.5" :class="props.settings.autoUpdate ? '' : 'opacity-50'">
-          <div class="flex items-center justify-between gap-3 py-2" title="Check once shortly after Seeker launches.">
+          <div class="flex items-center justify-between gap-3 py-2" title="Check once shortly after Kairos launches.">
             <p class="[font-size:calc(10.5px*var(--fs))] text-ink">Check on launch</p>
             <ToggleSwitch
               :model-value="props.settings.checkUpdatesOnLaunch"
@@ -481,7 +481,7 @@ function formatDay(date: string): string {
               @update:model-value="patch({ checkUpdatesOnLaunch: $event })"
             />
           </div>
-          <div class="flex items-center justify-between gap-3 py-2" title="How often Seeker checks for a new release while running.">
+          <div class="flex items-center justify-between gap-3 py-2" title="How often Kairos checks for a new release while running.">
             <p class="[font-size:calc(10.5px*var(--fs))] text-ink">Check every</p>
             <label class="relative flex items-center">
               <select
@@ -500,7 +500,7 @@ function formatDay(date: string): string {
           </div>
           <div class="py-2">
             <div class="flex items-center justify-between gap-2">
-              <p class="[font-size:calc(10.5px*var(--fs))] text-ink">Seeker v{{ props.app.version }}</p>
+              <p class="[font-size:calc(10.5px*var(--fs))] text-ink">Kairos v{{ props.app.version }}</p>
               <button
                 type="button"
                 class="rounded-lg border border-line bg-panel px-2 py-1 [font-size:calc(9.5px*var(--fs))] font-medium text-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand disabled:opacity-50"

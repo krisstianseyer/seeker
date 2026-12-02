@@ -1,4 +1,4 @@
-# Seeker — ports
+# Kairos — ports
 
 Base port: **20000**
 
@@ -7,4 +7,4 @@ Base port: **20000**
 | 20000 | Vite dev server (main app) |
 | 20010 | Vite HMR websocket         |
 
-The block 20000–20999 is reserved for Seeker. No API, database, or cache services.
+The block 20000–20999 is reserved for Kairos. No API, database, or cache services.

@@ -12,7 +12,7 @@ import {
 
 const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
-const REPO_URL = "https://github.com/krisstianseyer/seeker";
+const REPO_URL = "https://github.com/krisstianseyer/kairos";
 
 function toMinutes(value: string): number {
   const [hours, minutes] = value.split(":").map(Number);
